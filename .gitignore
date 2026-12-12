@@ -5,3 +5,4 @@ __pycache__/
 node_modules/
 backend/docs/*.pdf
 db.sqlite3
+sample-docs/*.pdf
