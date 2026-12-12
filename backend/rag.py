@@ -45,10 +45,12 @@ def ingest(pdf_path):
             docs.append(chunk)
             metas.append({"source": name, "page": page_no})
 
+    if not docs:
+        return 0
+
     embeddings = embedder.encode(docs).tolist()
     collection.upsert(ids=ids, documents=docs, metadatas=metas, embeddings=embeddings)
-    print(f"Ingested {len(docs)} chunks from {name}")
-
+    return len(docs)
 
 def ask(question, top_k=4):
     q_emb = embedder.encode([question]).tolist()
@@ -72,8 +74,13 @@ Context:
 Question: {question}"""
 
     response = client.models.generate_content(model=MODEL, contents=prompt)
-    return response.text
 
+    sources = [
+        {"source": m["source"], "page": m["page"], "text": c[:200]}
+        for c, m in zip(chunks, metas)
+    ]
+    return {"answer": response.text, "sources": sources}
+    
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         print('Usage:\n  python rag.py ingest docs/file.pdf\n  python rag.py ask "your question"')
@@ -81,6 +88,6 @@ if __name__ == "__main__":
 
     command = sys.argv[1]
     if command == "ingest":
-        ingest(sys.argv[2])
+        print(f"Ingested {ingest(sys.argv[2])} chunks")
     elif command == "ask":
-        print(ask(sys.argv[2]))
+        print(ask(sys.argv[2])["answer"])
