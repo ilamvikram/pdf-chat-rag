@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core'; 
 import { FormsModule } from '@angular/forms';
 import { ChatApi, Message } from '../chat-api';
 import { MessageBubble } from '../message-bubble/message-bubble';
@@ -11,7 +11,7 @@ import { MessageBubble } from '../message-bubble/message-bubble';
 })
 export class Chat {
   private api = inject(ChatApi);
-
+asked = output<void>();
   messages = signal<Message[]>([]);
   loading = signal(false);
   question = '';
@@ -26,10 +26,12 @@ export class Chat {
       next: (res) => {
         this.messages.update((m) => [...m, { role: 'bot', text: res.answer, sources: res.sources }]);
         this.loading.set(false);
+        this.asked.emit();
       },
       error: () => {
         this.messages.update((m) => [...m, { role: 'bot', text: 'Something went wrong. Is the backend running?' }]);
         this.loading.set(false);
+        this.asked.emit();
       },
     });
   }

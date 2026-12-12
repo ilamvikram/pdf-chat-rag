@@ -1,0 +1,12 @@
+@if (usage(); as u) {
+  <div class="box">
+    <div class="row">
+      <span>Daily limit</span>
+      <span>{{ u.remaining }} / {{ u.limit }} left</span>
+    </div>
+    <progress [value]="u.used" [max]="u.limit"></progress>
+    @if (u.remaining === 0) {
+      <p>Limit mudinjiduchu. Naalaiku try pannunga.</p>
+    }
+  </div>
+}

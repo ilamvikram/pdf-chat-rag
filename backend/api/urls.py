@@ -4,4 +4,5 @@ from . import views
 urlpatterns = [
     path("upload/", views.upload),
     path("ask/", views.ask),
+    path("usage/", views.usage_view), 
 ]

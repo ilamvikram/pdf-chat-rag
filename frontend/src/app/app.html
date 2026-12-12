@@ -1,5 +1,6 @@
 <div class="app">
   <h1>Chat with your PDF</h1>
+  <app-usage-bar #bar />         
   <app-upload />
-  <app-chat />
+  <app-chat (asked)="bar.load()" /> 
 </div>

@@ -1,10 +1,12 @@
 import os
 from django.conf import settings
+from google.genai import errors
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 import rag
+import usage
 
 UPLOAD_DIR = os.path.join(settings.BASE_DIR, "docs")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -21,17 +23,35 @@ def upload(request):
         for chunk in file.chunks():
             f.write(chunk)
 
+    rag.reset_index()
     count = rag.ingest(path)
     if count == 0:
         return Response({"error": "No text found in this PDF (scanned image?)."}, status=status.HTTP_400_BAD_REQUEST)
 
-    return Response({"message": "Uploaded and indexed.", "file": file.name, "chunks": count})
+    return Response({
+        "message": "Uploaded and indexed.",
+        "file": file.name,
+        "chunks": count,
+        "total_in_index": rag.collection.count(),
+    })
 
 
 @api_view(["POST"])
 def ask(request):
+    # print("ASK CALLED")
     question = (request.data.get("question") or "").strip()
     if not question:
         return Response({"error": "Question is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-    return Response(rag.ask(question))
+    usage.add_usage()
+    # print("COUNT:", usage.get_usage())
+
+    try:
+        return Response(rag.ask(question))
+    except errors.APIError as e:
+        print("Gemini error:", e)
+        return Response({"error": "AI service error."}, status=e.code)
+
+@api_view(["GET"])          
+def usage_view(request):
+    return Response(usage.get_usage())

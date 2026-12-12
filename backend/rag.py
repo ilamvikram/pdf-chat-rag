@@ -14,6 +14,8 @@ collection = chroma.get_or_create_collection("pdf_chunks")
 client = genai.Client()  # .env la irundhu GEMINI_API_KEY edukkum
 MODEL = "gemini-3.5-flash"
 
+FULL_CONTEXT_LIMIT = 20  # chunks; small docs are sent to the LLM whole
+
 
 def extract_pages(pdf_path):
     """PDF la irundhu (page_number, text) list return pannum."""
@@ -36,6 +38,13 @@ def chunk_text(text, size=800, overlap=150):
     return chunks
 
 
+def reset_index():
+    """Delete all stored chunks so the next upload starts clean."""
+    global collection
+    chroma.delete_collection("pdf_chunks")
+    collection = chroma.get_or_create_collection("pdf_chunks")
+
+
 def ingest(pdf_path):
     name = os.path.basename(pdf_path)
     ids, docs, metas = [], [], []
@@ -43,7 +52,7 @@ def ingest(pdf_path):
         for j, chunk in enumerate(chunk_text(text)):
             ids.append(f"{name}-p{page_no}-c{j}")
             docs.append(chunk)
-            metas.append({"source": name, "page": page_no})
+            metas.append({"source": name, "page": page_no, "chunk": j})
 
     if not docs:
         return 0
@@ -52,12 +61,24 @@ def ingest(pdf_path):
     collection.upsert(ids=ids, documents=docs, metadatas=metas, embeddings=embeddings)
     return len(docs)
 
-def ask(question, top_k=4):
+
+def get_context(question, top_k=8):
+    """Small docs: return every chunk in order. Big docs: similarity search."""
+    if collection.count() <= FULL_CONTEXT_LIMIT:
+        data = collection.get(include=["documents", "metadatas"])
+        items = sorted(
+            zip(data["documents"], data["metadatas"]),
+            key=lambda x: (x[1]["page"], x[1].get("chunk", 0)),
+        )
+        return [c for c, _ in items], [m for _, m in items]
+
     q_emb = embedder.encode([question]).tolist()
     res = collection.query(query_embeddings=q_emb, n_results=top_k)
+    return res["documents"][0], res["metadatas"][0]
 
-    chunks = res["documents"][0]
-    metas = res["metadatas"][0]
+
+def ask(question):
+    chunks, metas = get_context(question)
 
     context = "\n\n".join(f"[{m['source']}, page {m['page']}]\n{c}" for c, m in zip(chunks, metas))
 
@@ -93,7 +114,8 @@ Question: {question}"""
             sources.append({"source": m["source"], "page": m["page"], "text": c[:200]})
 
     return {"answer": answer, "sources": sources}
-    
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         print('Usage:\n  python rag.py ingest docs/file.pdf\n  python rag.py ask "your question"')
@@ -101,6 +123,7 @@ if __name__ == "__main__":
 
     command = sys.argv[1]
     if command == "ingest":
+        reset_index()
         print(f"Ingested {ingest(sys.argv[2])} chunks")
     elif command == "ask":
         print(ask(sys.argv[2])["answer"])
