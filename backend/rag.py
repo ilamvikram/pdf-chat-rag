@@ -59,14 +59,19 @@ def ask(question, top_k=4):
     chunks = res["documents"][0]
     metas = res["metadatas"][0]
 
-    context = "\n\n".join(
-        f"[Source: {m['source']}, page {m['page']}]\n{c}"
-        for c, m in zip(chunks, metas)
-    )
+    context = "\n\n".join(f"[{m['source']}, page {m['page']}]\n{c}" for c, m in zip(chunks, metas))
 
-    prompt = f"""Answer the question using ONLY the context below.
-If the answer is not in the context, say "I couldn't find this in the document."
-Mention the page numbers you used.
+    prompt = f"""You are a helpful assistant answering questions about a document.
+Use ONLY the context below. If the answer is not in the context, reply exactly: I couldn't find this in the document.
+
+How to write the answer:
+- Write like a thoughtful person explaining in a chat: natural, flowing sentences in short paragraphs.
+- Start directly with the answer. Never start with phrases like "Based on the context", "Here is a summary", or "According to the document".
+- Prefer prose. Use a bullet list only when listing three or more parallel items (like skills), and keep each bullet to a single short line.
+- Do not use bold text. Do not use headings. Do not put bold labels at the start of bullets.
+- Never nest bullets.
+- Maximum 120 words unless the user asks for detail.
+- Keep it concise. Do not mention page numbers, file names, or sources.
 
 Context:
 {context}
@@ -74,12 +79,20 @@ Context:
 Question: {question}"""
 
     response = client.models.generate_content(model=MODEL, contents=prompt)
+    answer = response.text
 
-    sources = [
-        {"source": m["source"], "page": m["page"], "text": c[:200]}
-        for c, m in zip(chunks, metas)
-    ]
-    return {"answer": response.text, "sources": sources}
+    # Unique (file, page) sources only; none if the answer wasn't found
+    sources = []
+    if "couldn't find" not in answer.lower():
+        seen = set()
+        for c, m in zip(chunks, metas):
+            key = (m["source"], m["page"])
+            if key in seen:
+                continue
+            seen.add(key)
+            sources.append({"source": m["source"], "page": m["page"], "text": c[:200]})
+
+    return {"answer": answer, "sources": sources}
     
 if __name__ == "__main__":
     if len(sys.argv) < 3:

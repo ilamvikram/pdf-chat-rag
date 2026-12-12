@@ -1,0 +1,17 @@
+<!-- <div class="msg" [class.user]="msg().role === 'user'">
+  <p>{{ msg().text }}</p>
+  @if (msg().sources?.length) {
+    <div class="sources">
+      @for (s of msg().sources; track $index) {
+        <span class="chip" [title]="s.text">{{ s.source }} · p{{ s.page }}</span>
+      }
+    </div>
+  }
+</div> -->
+<div class="msg" [class.user]="msg().role === 'user'">
+  @if (msg().role === 'bot') {
+    <div class="md" [innerHTML]="html()"></div>
+  } @else {
+    <p>{{ msg().text }}</p>
+  }
+</div>

@@ -1,0 +1,13 @@
+<div class="chat">
+  @for (m of messages(); track $index) {
+    <app-message-bubble [msg]="m" />
+  }
+  @if (loading()) {
+    <app-message-bubble [msg]="{ role: 'bot', text: 'Thinking...' }" />
+  }
+</div>
+
+<form class="input" (ngSubmit)="send()">
+  <input name="q" [(ngModel)]="question" placeholder="Ask a question about your PDF..." />
+  <button type="submit" [disabled]="loading() || !question.trim()">Send</button>
+</form>

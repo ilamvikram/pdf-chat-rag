@@ -1,0 +1,5 @@
+.chat { min-height: 300px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.input { display: flex; gap: 8px; }
+.input input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+.input button { padding: 10px 18px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+.input button:disabled { opacity: 0.5; cursor: not-allowed; }
