@@ -31,6 +31,7 @@ git-filter-repo==2.47.0
 google-auth==2.63.5
 google-genai==3.9.0
 googleapis-common-protos==1.76.0
+groq==1.7.0
 grpcio==1.86.0
 gunicorn==27.0.1
 h11==0.16.0

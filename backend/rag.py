@@ -4,13 +4,15 @@ import json
 import numpy as np
 from pypdf import PdfReader
 from google import genai
-from google.genai import types
+from google.genai import errors, types
+from groq import Groq
 from dotenv import load_dotenv
 
 load_dotenv()
 
 client = genai.Client()  # .env la irundhu GEMINI_API_KEY edukkum
 MODEL = "gemini-3.5-flash"
+GROQ_MODEL = "openai/gpt-oss-20b"  # Gemini fail aana backup
 EMBED_MODEL = "gemini-embedding-001"
 EMBED_DIM = 768
 
@@ -110,6 +112,23 @@ def get_context(question, top_k=8):
     return [chunks[i] for i in top], [metas[i] for i in top]
 
 
+def generate(prompt):
+    """Gemini first; fail aana Groq."""
+    try:
+        return client.models.generate_content(model=MODEL, contents=prompt).text
+    except errors.APIError as gemini_error:
+        print("Gemini failed, trying Groq:", gemini_error)
+        try:
+            result = Groq().chat.completions.create(
+                model=GROQ_MODEL,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return result.choices[0].message.content
+        except Exception as groq_error:
+            print("Groq error:", groq_error)
+            raise gemini_error
+
+
 def ask(question):
     chunks, metas = get_context(question)
     if not chunks:
@@ -134,8 +153,7 @@ Context:
 
 Question: {question}"""
 
-    response = client.models.generate_content(model=MODEL, contents=prompt)
-    answer = response.text
+    answer = generate(prompt)
 
     # Unique (file, page) sources only; none if the answer wasn't found
     sources = []
