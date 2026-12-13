@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import usage
 import numpy as np
 from pypdf import PdfReader
 from google import genai
@@ -113,20 +114,21 @@ def get_context(question, top_k=8):
 
 
 def generate(prompt):
-    """Gemini first; fail aana Groq."""
-    try:
-        return client.models.generate_content(model=MODEL, contents=prompt).text
-    except errors.APIError as gemini_error:
-        print("Gemini failed, trying Groq:", gemini_error)
+    """Limit irukkum varai Gemini; illana / fail aana Groq."""
+    if usage.get_usage()["remaining"] > 0:
         try:
-            result = Groq().chat.completions.create(
-                model=GROQ_MODEL,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            return result.choices[0].message.content
-        except Exception as groq_error:
-            print("Groq error:", groq_error)
-            raise gemini_error
+            text = client.models.generate_content(model=MODEL, contents=prompt).text
+            usage.add_usage("gemini")
+            return text
+        except errors.APIError as e:
+            print("Gemini failed, trying Groq:", e)
+
+    result = Groq().chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    usage.add_usage("groq")
+    return result.choices[0].message.content
 
 
 def ask(question):

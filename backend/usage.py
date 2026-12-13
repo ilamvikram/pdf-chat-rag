@@ -9,14 +9,27 @@ FILE = Path(__file__).parent / "usage.json"
 def _today():
     return str(datetime.now(ZoneInfo("America/Los_Angeles")).date())
 
-def get_usage():
-    used = 0
+def _load():
     if FILE.exists():
         data = json.loads(FILE.read_text())
-        if data["date"] == _today():
-            used = data["used"]
-    return {"used": used, "limit": LIMIT, "remaining": max(LIMIT - used, 0)}
+        if data.get("date") == _today():
+            return data
+    return {"date": _today(), "used": 0, "groq_used": 0, "last": "gemini"}
 
-def add_usage():
-    used = get_usage()["used"] + 1
-    FILE.write_text(json.dumps({"date": _today(), "used": used}))
+def get_usage():
+    data = _load()
+    used = data["used"]
+    return {
+        "used": used,
+        "limit": LIMIT,
+        "remaining": max(LIMIT - used, 0),
+        "groq_used": data.get("groq_used", 0),
+        "provider": data.get("last", "gemini"),
+    }
+
+def add_usage(provider):
+    data = _load()
+    key = "used" if provider == "gemini" else "groq_used"
+    data[key] = data.get(key, 0) + 1
+    data["last"] = provider
+    FILE.write_text(json.dumps(data))

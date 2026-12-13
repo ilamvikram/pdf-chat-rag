@@ -46,7 +46,7 @@ def ask(request):
     if not question:
         return Response({"error": "Question is required."}, status=status.HTTP_400_BAD_REQUEST)
 
-    usage.add_usage()
+    # usage.add_usage()
     # print("COUNT:", usage.get_usage())
 
     try:

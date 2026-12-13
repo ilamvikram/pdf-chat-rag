@@ -15,12 +15,14 @@
       <span class="num">{{ u.remaining }}</span>
     </div>
 
-    <div class="text">
-      <span class="label">Daily limit</span>
-      <span class="sub">{{ u.remaining }} of {{ u.limit }} left</span>
-      @if (u.remaining === 0) {
-        <span class="warn">Limit mudinjiduchu. Naalaiku try pannunga.</span>
-      }
-    </div>
+ <div class="text">
+  @if (u.provider === 'groq' || u.remaining === 0) {
+    <span class="label">Backup AI (Groq) active</span>
+    <span class="sub">{{ u.groq_used }} answers today</span>
+  } @else {
+    <span class="label">Gemini</span>
+    <span class="sub">{{ u.remaining }} of {{ u.limit }} left</span>
+  }
+</div>
   </div>
 }
