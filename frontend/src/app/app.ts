@@ -5,7 +5,7 @@ import { UsageBar } from './usage-bar/usage-bar';
 
 @Component({
   selector: 'app-root',
-  imports: [Upload, Chat, UsageBar],
+  imports: [Upload, Chat],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

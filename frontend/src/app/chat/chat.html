@@ -14,6 +14,10 @@
   }
 </div>
 
+@if (limitReached()) {
+  <div class="limit-note">You've reached today's limit. Please try again later.</div>
+}
+
 <form class="input" (ngSubmit)="send()">
   <input name="q" [(ngModel)]="question" placeholder="Ask a question about your PDF..." autocomplete="off" />
   <button type="submit" class="send" aria-label="Send" [disabled]="loading() || !question.trim()">
@@ -27,3 +31,13 @@
   <i class="dot"></i>
   AI · RAG · Gemini · Answers come only from your PDF. AI can make mistakes.
 </p>
+
+@if (showPopup()) {
+  <div class="overlay">
+    <div class="popup">
+      <h3>Limit reached</h3>
+      <p>You've used all free answers for now. Please try again later.</p>
+      <button type="button" (click)="showPopup.set(false)">OK</button>
+    </div>
+  </div>
+}

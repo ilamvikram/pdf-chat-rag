@@ -16,6 +16,8 @@ export class Chat {
   asked = output<void>();
   messages = signal<Message[]>([]);
   loading = signal(false);
+  limitReached = signal(false);
+  showPopup = signal(false);
   question = '';
 
   constructor() {
@@ -33,6 +35,10 @@ export class Chat {
   send() {
     const q = this.question.trim();
     if (!q) return;
+    if (this.limitReached()) {
+      this.showPopup.set(true);
+      return;
+    }
     this.messages.update((m) => [...m, { role: 'user', text: q }]);
     this.question = '';
     this.loading.set(true);
@@ -42,9 +48,14 @@ export class Chat {
         this.loading.set(false);
         this.asked.emit();
       },
-      error: () => {
-        this.messages.update((m) => [...m, { role: 'bot', text: 'Something went wrong, try again.' }]);
+      error: (e) => {
         this.loading.set(false);
+        if (e.status === 429) {
+          this.limitReached.set(true);
+          this.showPopup.set(true);
+          return;
+        }
+        this.messages.update((m) => [...m, { role: 'bot', text: 'Something went wrong, try again.' }]);
         this.asked.emit();
       },
     });
