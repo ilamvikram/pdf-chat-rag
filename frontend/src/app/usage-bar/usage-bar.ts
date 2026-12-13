@@ -18,7 +18,7 @@ export class UsageBar implements OnInit {
   }
 
   load() {
-    this.http.get<Usage>('http://127.0.0.1:8000/api/usage/')
+    this.http.get<Usage>('https://pdf-chat-rag-rts8.onrender.com/api/usage/')
       .subscribe(u => this.usage.set(u));
   }
 }

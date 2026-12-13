@@ -21,7 +21,7 @@ export interface AskResponse {
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
   private http = inject(HttpClient);
-  private base = 'http://127.0.0.1:8000/api';
+  private base = 'https://pdf-chat-rag-rts8.onrender.com/api';
 
   upload(file: File) {
     const fd = new FormData();
