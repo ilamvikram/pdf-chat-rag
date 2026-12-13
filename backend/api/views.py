@@ -24,7 +24,7 @@ def upload(request):
             f.write(chunk)
 
     rag.reset_index()
-    count = rag.ingest(path)
+    # count = rag.ingest(path)
     try:
         count = rag.ingest(path)
     except errors.APIError as e:
