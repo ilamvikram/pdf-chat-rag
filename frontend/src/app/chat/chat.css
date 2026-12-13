@@ -154,3 +154,17 @@
   .input { padding-left: 16px; }
   .footnote { font-size: 11px; }
 }
+@media (max-width: 600px) {
+  .footnote {
+    display: block;
+    text-align: center;
+    margin-bottom: 64px; /* Netlify badge ku idam */
+  }
+
+  .footnote .dot {
+    position: static;
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+}
