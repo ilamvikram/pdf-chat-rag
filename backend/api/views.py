@@ -25,14 +25,17 @@ def upload(request):
 
     rag.reset_index()
     count = rag.ingest(path)
-    if count == 0:
-        return Response({"error": "No text found in this PDF (scanned image?)."}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        count = rag.ingest(path)
+    except errors.APIError as e:
+        print("Gemini error:", e)
+        return Response({"error": "AI service error while indexing."}, status=e.code)
 
     return Response({
         "message": "Uploaded and indexed.",
         "file": file.name,
         "chunks": count,
-        "total_in_index": rag.collection.count(),
+        "total_in_index": rag.count(),
     })
 
 

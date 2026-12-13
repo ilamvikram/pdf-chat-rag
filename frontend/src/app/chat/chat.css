@@ -1,5 +1,118 @@
-.chat { min-height: 300px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-.input { display: flex; gap: 8px; }
-.input input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
-.input button { padding: 10px 18px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
-.input button:disabled { opacity: 0.5; cursor: not-allowed; }
+:host {
+  --col: 640px; /* chat box + messages width: inge maathunga */
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 4px 20px;
+  scrollbar-width: none;      /* Firefox */
+  -ms-overflow-style: none;   /* Edge */
+}
+.chat::-webkit-scrollbar { display: none; } /* Chrome, Safari */
+
+/* messages: same width as the chat box, centered */
+.chat > * {
+  width: 100%;
+  max-width: var(--col);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.empty {
+  margin: auto;
+  max-width: 320px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #a3a3a3;
+}
+
+/* ChatGPT-style composer: rounded pill + round send button */
+.input {
+  flex-shrink: 0;
+  align-self: center;
+  width: 100%;
+  max-width: var(--col);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 20px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input:focus-within {
+  border-color: #c4c4c4;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+.input input {
+  flex: 1;
+  padding: 10px 0;
+  font: inherit;
+  font-size: 16px; /* iPhone-la page zoom aagaadhu */
+  color: #0a0a0a;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.input input::placeholder { color: #a3a3a3; }
+
+.send {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #fff;
+  background: #0a0a0a;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.send:hover:not(:disabled) { background: #333; }
+.send:disabled { background: #e5e5e5; color: #a3a3a3; cursor: not-allowed; }
+
+/* "AI · RAG · Gemini" note under the box */
+.footnote {
+  flex-shrink: 0;
+  align-self: center;
+  width: 100%;
+  max-width: var(--col);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #a3a3a3;
+  text-align: center;
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+@media (max-width: 520px) {
+  .input { padding-left: 16px; }
+  .footnote { font-size: 11px; }
+}

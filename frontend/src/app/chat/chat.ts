@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core'; 
+import { Component, ElementRef, effect, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ChatApi, Message } from '../chat-api';
 import { MessageBubble } from '../message-bubble/message-bubble';
@@ -11,10 +11,24 @@ import { MessageBubble } from '../message-bubble/message-bubble';
 })
 export class Chat {
   private api = inject(ChatApi);
-asked = output<void>();
+  private scroller = viewChild<ElementRef<HTMLDivElement>>('scroller');
+
+  asked = output<void>();
   messages = signal<Message[]>([]);
   loading = signal(false);
   question = '';
+
+  constructor() {
+    // Pudhu message / "Thinking..." vandha keezha scroll pannum
+    effect(() => {
+      this.messages();
+      this.loading();
+      setTimeout(() => {
+        const el = this.scroller()?.nativeElement;
+        if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      });
+    });
+  }
 
   send() {
     const q = this.question.trim();
@@ -29,7 +43,7 @@ asked = output<void>();
         this.asked.emit();
       },
       error: () => {
-        this.messages.update((m) => [...m, { role: 'bot', text: 'Something went wrong. Is the backend running?' }]);
+        this.messages.update((m) => [...m, { role: 'bot', text: 'Something went wrong, try again.' }]);
         this.loading.set(false);
         this.asked.emit();
       },

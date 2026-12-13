@@ -7,3 +7,6 @@ backend/docs/*.pdf
 db.sqlite3
 sample-docs/*.pdf
 backend/usage.json
+backend/index.json
+
+sample-docs/

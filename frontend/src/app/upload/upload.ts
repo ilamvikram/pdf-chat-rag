@@ -8,16 +8,31 @@ import { ChatApi } from '../chat-api';
 })
 export class Upload {
   private api = inject(ChatApi);
-  status = signal('');
+
+  fileName = signal('');
+  uploading = signal(false);
+  error = signal('');
 
   onFileSelected(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
-    this.status.set('Uploading...');
+
+    this.fileName.set(file.name);
+    this.error.set('');
+    this.uploading.set(true);
+
     this.api.upload(file).subscribe({
-      next: () => this.status.set(''),
-      // next: (r) => this.status.set(`${r.file} indexed (${r.chunks} chunks)`),
-      error: (e) => this.status.set(e.error?.error ?? 'Upload failed'),
+      next: () => {
+        this.uploading.set(false);
+        input.value = ''; // same file-a marubadiyum select panna mudiyum
+      },
+      error: (e) => {
+        this.uploading.set(false);
+        this.fileName.set('');
+        this.error.set(e.error?.error ?? 'Upload failed');
+        input.value = '';
+      },
     });
   }
 }

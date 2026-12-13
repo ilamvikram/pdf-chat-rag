@@ -1,12 +1,26 @@
 @if (usage(); as u) {
-  <div class="box">
-    <div class="row">
-      <span>Daily limit</span>
-      <span>{{ u.remaining }} / {{ u.limit }} left</span>
+  <div class="card" [class.low]="u.remaining <= 3">
+    <div class="ring" [attr.aria-label]="u.remaining + ' of ' + u.limit + ' left'">
+      <svg viewBox="0 0 64 64">
+        <circle class="track" cx="32" cy="32" r="26" />
+        <circle
+          class="value"
+          cx="32"
+          cy="32"
+          r="26"
+          stroke-dasharray="163.36"
+          [attr.stroke-dashoffset]="163.36 * (u.used >= u.limit ? 1 : u.used / u.limit)"
+        />
+      </svg>
+      <span class="num">{{ u.remaining }}</span>
     </div>
-    <progress [value]="u.used" [max]="u.limit"></progress>
-    @if (u.remaining === 0) {
-      <p>Limit mudinjiduchu. Naalaiku try pannunga.</p>
-    }
+
+    <div class="text">
+      <span class="label">Daily limit</span>
+      <span class="sub">{{ u.remaining }} of {{ u.limit }} left</span>
+      @if (u.remaining === 0) {
+        <span class="warn">Limit mudinjiduchu. Naalaiku try pannunga.</span>
+      }
+    </div>
   </div>
 }

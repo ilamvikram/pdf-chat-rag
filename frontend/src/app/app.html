@@ -1,6 +1,12 @@
 <div class="app">
-  <h1>Chat with your PDF</h1>
-  <app-usage-bar #bar />         
+  <header class="top">
+    <div class="title-row">
+      <h1 class="title">Chat with your <span class="accent">PDF</span></h1>
+      <app-usage-bar />
+    </div>
+    <p class="subtitle">Upload a document and ask anything. Answers come only from your file.</p>
+  </header>
+
   <app-upload />
-  <app-chat (asked)="bar.load()" /> 
+  <app-chat />
 </div>

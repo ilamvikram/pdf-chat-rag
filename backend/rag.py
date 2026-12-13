@@ -1,20 +1,23 @@
 import os
 import sys
-import chromadb
+import json
+import numpy as np
 from pypdf import PdfReader
-from sentence_transformers import SentenceTransformer
 from google import genai
+from google.genai import types
 from dotenv import load_dotenv
 
 load_dotenv()
 
-embedder = SentenceTransformer("all-MiniLM-L6-v2")
-chroma = chromadb.PersistentClient(path="chroma_db")
-collection = chroma.get_or_create_collection("pdf_chunks")
 client = genai.Client()  # .env la irundhu GEMINI_API_KEY edukkum
 MODEL = "gemini-3.5-flash"
+EMBED_MODEL = "gemini-embedding-001"
+EMBED_DIM = 768
 
-FULL_CONTEXT_LIMIT = 20  # chunks; small docs are sent to the LLM whole
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+INDEX_FILE = os.path.join(BASE_DIR, "index.json")
+
+FULL_CONTEXT_LIMIT = 20  # chunks; small docs are sent to the LLM whole (no embeddings needed)
 
 
 def extract_pages(pdf_path):
@@ -38,47 +41,79 @@ def chunk_text(text, size=800, overlap=150):
     return chunks
 
 
+def embed_texts(texts, task_type):
+    """Gemini embeddings, 50 texts per request."""
+    vectors = []
+    for i in range(0, len(texts), 50):
+        result = client.models.embed_content(
+            model=EMBED_MODEL,
+            contents=texts[i:i + 50],
+            config=types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBED_DIM),
+        )
+        vectors.extend(e.values for e in result.embeddings)
+    return vectors
+
+
+def _save(chunks, metas, embeddings):
+    with open(INDEX_FILE, "w", encoding="utf-8") as f:
+        json.dump({"chunks": chunks, "metas": metas, "embeddings": embeddings}, f)
+
+
+def _load():
+    if not os.path.exists(INDEX_FILE):
+        return [], [], None
+    with open(INDEX_FILE, encoding="utf-8") as f:
+        d = json.load(f)
+    return d["chunks"], d["metas"], d["embeddings"]
+
+
 def reset_index():
-    """Delete all stored chunks so the next upload starts clean."""
-    global collection
-    chroma.delete_collection("pdf_chunks")
-    collection = chroma.get_or_create_collection("pdf_chunks")
+    """Delete the stored index so the next upload starts clean."""
+    if os.path.exists(INDEX_FILE):
+        os.remove(INDEX_FILE)
+
+
+def count():
+    return len(_load()[0])
 
 
 def ingest(pdf_path):
     name = os.path.basename(pdf_path)
-    ids, docs, metas = [], [], []
+    chunks, metas = [], []
     for page_no, text in extract_pages(pdf_path):
         for j, chunk in enumerate(chunk_text(text)):
-            ids.append(f"{name}-p{page_no}-c{j}")
-            docs.append(chunk)
+            chunks.append(chunk)
             metas.append({"source": name, "page": page_no, "chunk": j})
 
-    if not docs:
+    if not chunks:
         return 0
 
-    embeddings = embedder.encode(docs).tolist()
-    collection.upsert(ids=ids, documents=docs, metadatas=metas, embeddings=embeddings)
-    return len(docs)
+    # Small docs don't need embeddings (we send every chunk to the LLM)
+    embeddings = embed_texts(chunks, "RETRIEVAL_DOCUMENT") if len(chunks) > FULL_CONTEXT_LIMIT else None
+    _save(chunks, metas, embeddings)
+    return len(chunks)
 
 
 def get_context(question, top_k=8):
-    """Small docs: return every chunk in order. Big docs: similarity search."""
-    if collection.count() <= FULL_CONTEXT_LIMIT:
-        data = collection.get(include=["documents", "metadatas"])
-        items = sorted(
-            zip(data["documents"], data["metadatas"]),
-            key=lambda x: (x[1]["page"], x[1].get("chunk", 0)),
-        )
-        return [c for c, _ in items], [m for _, m in items]
+    """Small docs: every chunk in order. Big docs: cosine-similarity search."""
+    chunks, metas, embeddings = _load()
+    if not chunks or embeddings is None:
+        return chunks, metas
 
-    q_emb = embedder.encode([question]).tolist()
-    res = collection.query(query_embeddings=q_emb, n_results=top_k)
-    return res["documents"][0], res["metadatas"][0]
+    q = np.array(embed_texts([question], "RETRIEVAL_QUERY")[0])
+    m = np.array(embeddings)
+    q = q / np.linalg.norm(q)
+    m = m / np.linalg.norm(m, axis=1, keepdims=True)
+    scores = m @ q
+
+    top = sorted(np.argsort(scores)[::-1][:top_k])  # keep reading order
+    return [chunks[i] for i in top], [metas[i] for i in top]
 
 
 def ask(question):
     chunks, metas = get_context(question)
+    if not chunks:
+        return {"answer": "Please upload a PDF first.", "sources": []}
 
     context = "\n\n".join(f"[{m['source']}, page {m['page']}]\n{c}" for c, m in zip(chunks, metas))
 
@@ -118,7 +153,7 @@ Question: {question}"""
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print('Usage:\n  python rag.py ingest docs/file.pdf\n  python rag.py ask "your question"')
+        print('Usage:\n  python rag.py ingest path/to/file.pdf\n  python rag.py ask "your question"')
         sys.exit(1)
 
     command = sys.argv[1]
