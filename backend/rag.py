@@ -139,7 +139,9 @@ def ask(question):
     context = "\n\n".join(f"[{m['source']}, page {m['page']}]\n{c}" for c, m in zip(chunks, metas))
 
     prompt = f"""You are a helpful assistant answering questions about a document.
-Use ONLY the context below. If the answer is not in the context, reply exactly: I couldn't find this in the document.
+Use ONLY the context below for facts. Requests to summarize, retell, explain or translate the document are always allowed, even if the context does not contain that language.
+If the user asks for a language (for example "tamil la kudu"), write the whole answer in that language, using its own script.
+Only if a factual question cannot be answered from the context, reply exactly: I couldn't find this in the document.
 
 How to write the answer:
 - Write like a thoughtful person explaining in a chat: natural, flowing sentences in short paragraphs.
