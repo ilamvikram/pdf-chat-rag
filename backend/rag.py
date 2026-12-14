@@ -147,6 +147,7 @@ How to write the answer:
 - Prefer prose. Use a bullet list only when listing three or more parallel items (like skills), and keep each bullet to a single short line.
 - Do not use bold text. Do not use headings. Do not put bold labels at the start of bullets.
 - Never nest bullets.
+- Reply in the same language and style as the question (Tamil script, Tanglish, or English), even if the document is in another language.
 - Maximum 120 words unless the user asks for detail.
 - Keep it concise. Do not mention page numbers, file names, or sources.
 
